@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Parking Management System</title>
+    <link rel="stylesheet" href="/css/style.css"/>
+    <!-- jsPDF for PDF receipts -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<div class="sidebar">
+    <div class="sidebar-brand">
+        <span class="brand-icon">🅿️</span>
+        <span class="brand-text">ParkEase</span>
+    </div>
+    <nav class="sidebar-nav">
+        <a class="nav-item active" data-tab="dashboard" onclick="showTab('dashboard')">
+            <span class="nav-icon">📊</span> Dashboard
+        </a>
+        <a class="nav-item" data-tab="park" onclick="showTab('park')">
+            <span class="nav-icon">➕</span> Park Vehicle
+        </a>
+        <a class="nav-item" data-tab="vehicles" onclick="showTab('vehicles')">
+            <span class="nav-icon">🚗</span> All Vehicles
+        </a>
+        <a class="nav-item" data-tab="rules" onclick="showTab('rules')">
+            <span class="nav-icon">📋</span> Parking Rules
+        </a>
+    </nav>
+</div>
+
+<!-- MAIN CONTENT -->
+<div class="main-content">
+
+    <!-- HEADER -->
+    <div class="topbar">
+        <h2 class="page-title" id="pageTitle">Dashboard</h2>
+        <div class="topbar-right">
+            <span class="time-badge" id="liveClock"></span>
+        </div>
+    </div>
+
+    <!-- DASHBOARD TAB -->
+    <div class="tab-content active" id="tab-dashboard">
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-icon">🚗</div>
+                <div class="stat-info">
+                    <p class="stat-label">Total Vehicles</p>
+                    <h2 class="stat-value" id="statTotal">–</h2>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon">🛵</div>
+                <div class="stat-info">
+                    <p class="stat-label">Two-Wheelers</p>
+                    <h2 class="stat-value" id="statTwo">–</h2>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon">🚙</div>
+                <div class="stat-info">
+                    <p class="stat-label">Four-Wheelers</p>
+                    <h2 class="stat-value" id="statFour">–</h2>
+                </div>
+            </div>
+            <div class="stat-card highlight">
+                <div class="stat-icon">💰</div>
+                <div class="stat-info">
+                    <p class="stat-label">Total Revenue</p>
+                    <h2 class="stat-value" id="statRevenue">–</h2>
+                </div>
+            </div>
+        </div>
+
+        <!-- Recent vehicles preview -->
+        <div class="card mt-20">
+            <div class="card-header">
+                <h3>Recently Parked</h3>
+                <button class="btn btn-sm btn-outline" onclick="showTab('vehicles')">View All →</button>
+            </div>
+            <div id="recentVehicles">
+                <p class="empty-msg">Loading...</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- PARK VEHICLE TAB -->
+    <div class="tab-content" id="tab-park">
+        <div class="form-wrapper">
+            <div class="card">
+                <div class="card-header">
+                    <h3>Park a New Vehicle</h3>
+                </div>
+                <div class="form-body">
+
+                    <div class="form-group">
+                        <label>Vehicle Type</label>
+                        <div class="type-selector">
+                            <div class="type-option selected" id="type-two" onclick="selectType('TWO_WHEELER')">
+                                <span class="type-icon">🛵</span>
+                                <span>Two-Wheeler</span>
+                                <small>₹20/hr</small>
+                            </div>
+                            <div class="type-option" id="type-four" onclick="selectType('FOUR_WHEELER')">
+                                <span class="type-icon">🚙</span>
+                                <span>Four-Wheeler</span>
+                                <small>₹40/hr</small>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="vehicleNumber">Vehicle Number</label>
+                        <input type="text" id="vehicleNumber" placeholder="e.g. TN01AB1234" maxlength="15"/>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="hours">Parking Duration (hours)</label>
+                        <input type="number" id="hours" placeholder="1 – 24" min="1" max="24"/>
+                        <p class="helper-text">Max allowed: 24 hours</p>
+                    </div>
+
+                    <!-- Live fee preview -->
+                    <div class="fee-preview" id="feePreview" style="display:none;">
+                        <span>Estimated Fee:</span>
+                        <strong id="feeAmount">₹0</strong>
+                    </div>
+
+                    <div id="parkMsg" class="alert" style="display:none;"></div>
+
+                    <button class="btn btn-primary btn-full" onclick="parkVehicle()">
+                        ➕ Park Vehicle
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ALL VEHICLES TAB -->
+    <div class="tab-content" id="tab-vehicles">
+        <div class="toolbar">
+            <div class="search-box">
+                <span class="search-icon">🔍</span>
+                <input type="text" id="searchInput" placeholder="Search by number or type…" oninput="searchVehicles()"/>
+            </div>
+            <button class="btn btn-outline" onclick="loadVehicles()">🔄 Refresh</button>
+        </div>
+
+        <div class="card">
+            <div id="vehiclesContainer">
+                <p class="empty-msg">Loading vehicles…</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- RULES TAB -->
+    <div class="tab-content" id="tab-rules">
+        <div class="card rules-card">
+            <div class="card-header">
+                <h3>📋 Parking Rules & Rates</h3>
+            </div>
+            <div class="rules-body">
+                <div class="rule-item">
+                    <span class="rule-icon">⏱️</span>
+                    <div>
+                        <strong>Maximum Parking Duration</strong>
+                        <p>Vehicles can be parked for a maximum of <strong>24 hours</strong> per session.</p>
+                    </div>
+                </div>
+                <div class="rule-item">
+                    <span class="rule-icon">🛵</span>
+                    <div>
+                        <strong>Two-Wheeler Rate</strong>
+                        <p>₹20 per hour (bikes, scooters, motorcycles)</p>
+                    </div>
+                </div>
+                <div class="rule-item">
+                    <span class="rule-icon">🚙</span>
+                    <div>
+                        <strong>Four-Wheeler Rate</strong>
+                        <p>₹40 per hour (cars, SUVs, vans)</p>
+                    </div>
+                </div>
+                <div class="rule-item">
+                    <span class="rule-icon">🔢</span>
+                    <div>
+                        <strong>Unique Vehicle Number</strong>
+                        <p>Each vehicle number can only be parked once at a time.</p>
+                    </div>
+                </div>
+                <div class="rule-item">
+                    <span class="rule-icon">🧾</span>
+                    <div>
+                        <strong>Receipt</strong>
+                        <p>A downloadable PDF receipt is available for every parked vehicle.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- RECEIPT MODAL -->
+<div class="modal-overlay" id="modalOverlay" onclick="closeModal()">
+    <div class="modal" onclick="event.stopPropagation()">
+        <div class="modal-header">
+            <h3>🧾 Parking Receipt</h3>
+            <button class="modal-close" onclick="closeModal()">✕</button>
+        </div>
+        <div class="modal-body" id="receiptContent"></div>
+        <div class="modal-footer">
+            <button class="btn btn-outline" onclick="closeModal()">Close</button>
+            <button class="btn btn-primary" onclick="downloadReceiptPDF()">⬇ Download PDF</button>
+        </div>
+    </div>
+</div>
+
+<script src="/js/app.js"></script>
+</body>
+</html>
